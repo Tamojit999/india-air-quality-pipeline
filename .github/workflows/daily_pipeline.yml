@@ -1,0 +1,78 @@
+name: Daily Air Quality Pipeline
+
+on:
+  schedule:
+    # Runs daily at 02:00 UTC (07:30 AM IST)
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Pipeline run mode"
+        required: true
+        default: "incremental"
+        type: choice
+        options:
+          - incremental
+          - backfill
+      days:
+        description: "Number of days to fetch (backfill or empty DB)"
+        required: false
+        default: "30"
+        type: string
+
+concurrency:
+  group: air-quality-daily-pipeline
+  cancel-in-progress: false
+
+jobs:
+  run-etl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run incremental air quality ETL pipeline
+        env:
+          # Configure these in GitHub Repo Settings -> Secrets and variables -> Actions
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MYSQL_HOST: ${{ secrets.MYSQL_HOST }}
+          MYSQL_PORT: ${{ secrets.MYSQL_PORT }}
+          MYSQL_DATABASE: ${{ secrets.MYSQL_DATABASE }}
+          MYSQL_USER: ${{ secrets.MYSQL_USER }}
+          MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
+          MYSQL_SSL: ${{ secrets.MYSQL_SSL }}
+          MYSQL_SSL_CA_PEM: ${{ secrets.MYSQL_SSL_CA_PEM }}
+          # Optional AI daily summary keys
+          AI_PROVIDER: ${{ vars.AI_PROVIDER || 'auto' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PIPELINE_OVERLAP_DAYS: "1"
+          QUALITY_STRICT: "false"
+        run: |
+          MODE="${{ github.event.inputs.mode || 'incremental' }}"
+          DAYS="${{ github.event.inputs.days || '30' }}"
+          python -m src.pipeline --mode "$MODE" --days "$DAYS"
+
+      - name: Upload raw payloads & quality reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-artifacts-${{ github.run_id }}
+          path: |
+            data/raw/
+            data/quality/
+          retention-days: 14
+          if-no-files-found: ignore
