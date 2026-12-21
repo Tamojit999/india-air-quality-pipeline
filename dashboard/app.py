@@ -36,7 +36,7 @@ from src.analytics import (
 from src.db import check_connection, get_engine
 
 st.set_page_config(
-    page_title="India Air Quality Monitor",
+    page_title="AirPulse | Air Quality Dashboard",
     page_icon="🌫️",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -113,7 +113,7 @@ def load_engine():
 
 
 def main() -> None:
-    st.title("India Air Quality Monitoring Pipeline")
+    st.title("AirPulse – Air Quality Data Pipeline & Dashboard")
     st.caption(
         "Tracking hourly air quality & weather across 10 major Indian cities "
         "from Open-Meteo → Pandas Quality Gates → MySQL Star Schema."
