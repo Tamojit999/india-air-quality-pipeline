@@ -115,7 +115,10 @@ LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 # Optional AI summary settings
 AI_PROVIDER = os.getenv("AI_PROVIDER", "auto").lower()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+# Gemini 2.5 Flash is unavailable to new Gemini projects. Use the current
+# lightweight text model by default; deployments can still override it through
+# the GEMINI_MODEL environment variable.
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 
